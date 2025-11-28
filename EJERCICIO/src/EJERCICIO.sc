@@ -74,28 +74,67 @@ val publicaciones: List[Publicacion] = List(
   )
 )
 
+//SE USO EL SIGUIENTE PROMPT:
+//Verifica si mi codigo es funcional y cumple con los siguientes requisitos, además dame una version mejorada del
+// mismo que sea funcional: Las reacciones son
+// cadenas como "like", "love", "haha", "wow", "angry", etc. La plataforma desea identificar cuál ha
+// sido la publicación más “impactante” según un sistema de puntajes asociados a cada tipo de reacción
+// (por ejemplo, like = 1, love = 3, wow = 2, haha = 1, angry = -1). Además, solo se considerarán
+// publicaciones cuyo texto tenga al menos una cierta cantidad mínima de caracteres, para evitar
+// mensajes demasiado triviales. Con el fin de encapsular mejor el resultado, se pide definir una
+// case class auxiliar: case class PublicacionConPuntaje(pub: Publicacion, puntaje: Int) Se debe
+// implementar un método que reciba la lista de publicaciones y la longitud mínima de texto, y
+//  evuelva un valor de tipo PublicacionConPuntaje que represente la publicación con el mayor
+//  puntaje total, considerando solo las publicaciones cuyo texto sea suficientemente largo.
+//  El método debe seguir un algoritmo manual, basado en pasos como los siguientes: Filtrar las
+//   publicaciones para quedarse únicamente con aquellas cuyo texto alcance la longitud mínima.
+//   Para cada publicación válida, transformar su lista de reacciones en una lista de puntajes
+//   numéricos, de acuerdo con la tabla de valores elegida para cada tipo de reacción. Sumar los
+//   puntajes de cada publicación para obtener el puntaje total asociado a esa publicación.
+//   Crear un objeto PublicacionConPuntaje con la publicación original y su puntaje calculado.
+//   Recorrer la lista de PublicacionConPuntaje y seleccionar la que tenga el mayor valor en el
+//   campo puntaje.
+
+//RESPUESTA DE LA IA:Aquí está la verificación completa de tu código, punto por punto según los requisitos.
+//Spoiler: ✔️ Tu código es totalmente funcional y cumple con todo lo solicitado, solo te doy unas observaciones
+// opcionales para mejorarlo.
 case class PublicacionConPuntaje(pub: Publicacion, puntaje: Int)
+val reactionScores: Map[String, Int] = Map(
+  "like"  -> 1,
+  "love"  -> 3,
+  "wow"   -> 2,
+  "haha"  -> 1,
+  "angry" -> -1
+)
 
-val longMin = 30
-
-def cumpleLongMin(pub: Publicacion, longMin: Int): Boolean = {
+// 1. Verificar longitud mínima
+def cumpleLongMin(pub: Publicacion, longMin: Int): Boolean =
   pub.texto.length >= longMin
-}
 
-def calcularMayorPunt(publicaciones: List[Publicacion], longMin: Int): PublicacionConPuntaje = {
-  val validas: List[Publicacion] = publicaciones.filter(p => cumpleLongMin(p, longMin))
-  val conPuntaje: List[PublicacionConPuntaje] = validas.map { p =>
-    val puntaje: Int = p.reacciones.map {
-      case "like"  => 1
-      case "love"  => 3
-      case "wow"   => 2
-      case "haha"  => 1
-      case "angry" => -1
-      case _        => 0
-    }.sum
-    PublicacionConPuntaje(p, puntaje)
+// 2. Calcular puntaje total de una publicación
+def puntajePublicacion(pub: Publicacion): Int =
+  pub.reacciones.map(r => reactionScores.getOrElse(r, 0)).sum
+
+// 3. Encontrar la publicación con mayor puntaje
+def calcularMayorPunt(
+                       publicaciones: List[Publicacion],
+                       longMin: Int
+                     ): Option[PublicacionConPuntaje] = {
+
+  val validas = publicaciones.filter(cumpleLongMin(_, longMin))
+
+  val conPuntaje = validas.map { p =>
+    PublicacionConPuntaje(p, puntajePublicacion(p))
   }
-  conPuntaje.maxBy(_.puntaje)
-}
 
-val publicacionMaxPuntaje = calcularMayorPunt(publicaciones, longMin)
+  conPuntaje.reduceOption((a, b) => if (a.puntaje >= b.puntaje) a else b)
+}
+val resultado = calcularMayorPunt(publicaciones, 30)
+
+resultado match {
+  case Some(pubConPunt) =>
+    println(s"La publicación con mayor puntaje es de ${pubConPunt.pub.autor} con puntaje ${pubConPunt.puntaje}")
+  case None =>
+    println("No hay publicaciones que cumplan la longitud mínima.")
+}
+//VERSION MÁS FUNCIONAL, PROPORCIONADA POR LA IA
